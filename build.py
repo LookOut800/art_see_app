@@ -78,7 +78,7 @@ SHOP_NAV = [("Shop", SHOP["site_url"])] if SHOP.get("enabled") else []
 # secret. Leave web_analytics_token empty in content/site.json to leave the script off every page.
 WEB_ANALYTICS_TOKEN = SITE.get("web_analytics_token", "").strip()
 WEB_ANALYTICS = (
-    '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+    '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
     f'data-cf-beacon=\'{{"token": "{e(WEB_ANALYTICS_TOKEN)}"}}\'></script>\n'
     if WEB_ANALYTICS_TOKEN else "")
 
