@@ -1,5 +1,6 @@
 {
   "title": "Charles Talbot Studio",
+  "web_analytics_token": "",
   "themes": [
     {
       "slug": "towers",
