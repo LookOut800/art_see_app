@@ -31,6 +31,10 @@ Photos should be JPEGs around 1800px on the long edge, with GPS/location metadat
 
 `tools/add_piece.py` runs the same cleanup on shop photos and writes its sheet to `inbox/sheets/<SKU>.jpg`.
 
+## Visitor counts
+
+The dashboard's "Unique Visitors" counts every IP address, bots included. For page views by real people, the site can load Cloudflare Web Analytics (no cookies). In the Cloudflare dashboard, open Analytics & Logs > Web Analytics, add `charlestalbotart.com`, choose the manual (JS snippet) setup, and copy the `token` from the snippet into `"web_analytics_token"` in `content/site.json`. Then run `python3 build.py` and publish. Every page then loads the script; leave the token empty to leave it off.
+
 ## The shop (not live yet)
 
 The shop is built but hidden. Nothing shows on the website until `"enabled": true` is set in `content/shop.json`, and `build.py` refuses to publish it while sample pieces or draft policies remain.

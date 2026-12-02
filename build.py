@@ -73,6 +73,15 @@ SITE_URL = "https://charlestalbotart.com"
 SHOP = json.load(open(os.path.join(ROOT, "content", "shop.json"), encoding="utf8"))
 SHOP_NAV = [("Shop", SHOP["site_url"])] if SHOP.get("enabled") else []
 
+# Cloudflare Web Analytics: counts page views from real browsers (no cookies). The token is the one
+# Cloudflare shows for charlestalbotart.com under Analytics & Logs > Web Analytics; it is public, not a
+# secret. Leave web_analytics_token empty in content/site.json to leave the script off every page.
+WEB_ANALYTICS_TOKEN = SITE.get("web_analytics_token", "").strip()
+WEB_ANALYTICS = (
+    '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
+    f'data-cf-beacon=\'{{"token": "{e(WEB_ANALYTICS_TOKEN)}"}}\'></script>\n'
+    if WEB_ANALYTICS_TOKEN else "")
+
 
 def paragraphs(text, raw=False):
     out = []
@@ -124,7 +133,7 @@ def layout(depth, title, body, active="", description=DESCRIPTION, og_image=None
 {body}
 </main>
 <script src="{root}js/main.js" defer></script>
-</body>
+{WEB_ANALYTICS}</body>
 </html>
 """
 
