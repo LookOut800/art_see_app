@@ -67,6 +67,7 @@ GRID_GALLERY_MIN = 12
 WALL_THUMB = 480  # px, long edge of the wall thumbnails in images/work/
 
 SITE_URL = "https://charlestalbotart.com"
+DEFAULT_OG_IMAGE = None  # set in main() to the home page's picture
 
 # The shop is a separate site (shop/, shop.charlestalbotart.com). The portfolio only links to it, with one
 # "Shop" entry in the menu, and only once content/shop.json has "enabled": true. Nothing else here mentions sales.
@@ -93,7 +94,11 @@ def layout(depth, title, body, active="", description=DESCRIPTION, og_image=None
         for label, href in NAV2)
     ext = "".join(f'<li><a href="{u}" target="_blank" rel="noopener">{e(l)}</a></li>' for l, u in EXTERNAL)
     full_title = SITE_TITLE if not title else f"{title} — {SITE_TITLE}"
-    og = f'<meta property="og:image" content="{e(og_image)}">' if og_image else ""
+    # Link previews (Slack, iMessage, social sites) need an absolute image URL; pages without
+    # their own picture fall back to the home page's.
+    og_image = og_image or DEFAULT_OG_IMAGE
+    og = (f'<meta property="og:image" content="{e(SITE_URL + "/" + og_image.lstrip("/"))}">\n'
+          f'<meta name="twitter:card" content="summary_large_image">') if og_image else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -104,6 +109,7 @@ def layout(depth, title, body, active="", description=DESCRIPTION, og_image=None
 <meta property="og:title" content="{e(full_title)}">
 <meta property="og:description" content="{e(description)}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="{e(SITE_TITLE)}">
 {og}
 <link rel="icon" href="{root}favicon.svg" type="image/svg+xml">
 <link rel="icon" href="{root}favicon.ico" sizes="48x48">
@@ -290,7 +296,8 @@ def main():
     for _, href in NAV + NAV2:
         shutil.rmtree(os.path.join(ROOT, href.strip("/")), ignore_errors=True)
 
-    og = pieces[0]["photos"][0]
+    global DEFAULT_OG_IMAGE
+    og = DEFAULT_OG_IMAGE = pieces[0]["photos"][0]
     for slug, label, kinds in KINDS + [("all", "All work", set(KIND_LABEL))]:
         subset = [p for p in pieces if p["kind"] in kinds]
         body = f'<h1 class="page-title">{e(label)}</h1>' + filters("../../", f"work/{slug}/") + wall(subset, "../../")
@@ -311,7 +318,7 @@ def main():
                 + (f'<div class="prose">{paragraphs(t["description"])}</div>' if t["description"] else "")
                 + wall(members, "../../", by_year=False))
         write(f'themes/{t["slug"]}/index.html', layout(2, t["title"], body, active="themes/",
-              description=t["description"] or f'{t["title"]} — work by Charles Talbot.', og_image=t["cover"]))
+              description=t["description"] or f'{t["title"]} — work by Charles Talbot.', og_image=members[0]["photos"][0] if members else None))
         if t["cover"]:
             w, h = size_of(t["cover"])
             tiles.append(f'<a class="tile tile-labeled" href="{t["slug"]}/"><img src="../{t["cover"]}" width="{w}" height="{h}" '
