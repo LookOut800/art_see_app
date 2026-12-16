@@ -296,8 +296,9 @@ def main():
     for _, href in NAV + NAV2:
         shutil.rmtree(os.path.join(ROOT, href.strip("/")), ignore_errors=True)
 
+    # The preview picture for the site: the newest piece of the kind the home page shows.
     global DEFAULT_OG_IMAGE
-    og = DEFAULT_OG_IMAGE = pieces[0]["photos"][0]
+    og = DEFAULT_OG_IMAGE = next(p for p in pieces if p["kind"] in KINDS[0][2])["photos"][0]
     for slug, label, kinds in KINDS + [("all", "All work", set(KIND_LABEL))]:
         subset = [p for p in pieces if p["kind"] in kinds]
         body = f'<h1 class="page-title">{e(label)}</h1>' + filters("../../", f"work/{slug}/") + wall(subset, "../../")
