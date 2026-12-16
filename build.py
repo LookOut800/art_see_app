@@ -65,6 +65,7 @@ e = html.escape
 # Pages with more photos than this show a thumbnail grid instead of one long scroll.
 GRID_GALLERY_MIN = 12
 WALL_THUMB = 480  # px, long edge of the wall thumbnails in images/work/
+PREVIEW_H = 112   # px, height of the slider's small previews in images/previews/ (shown 56px tall)
 
 SITE_URL = "https://charlestalbotart.com"
 DEFAULT_OG_IMAGE = None  # set in main() to the home page's picture
@@ -73,6 +74,15 @@ DEFAULT_OG_IMAGE = None  # set in main() to the home page's picture
 # "Shop" entry in the menu, and only once content/shop.json has "enabled": true. Nothing else here mentions sales.
 SHOP = json.load(open(os.path.join(ROOT, "content", "shop.json"), encoding="utf8"))
 SHOP_NAV = [("Shop", SHOP["site_url"])] if SHOP.get("enabled") else []
+
+# Cloudflare Web Analytics: counts page views from real browsers (no cookies). The token is the one
+# Cloudflare shows for charlestalbotart.com under Analytics & Logs > Web Analytics; it is public, not a
+# secret. Leave web_analytics_token empty in content/site.json to leave the script off every page.
+WEB_ANALYTICS_TOKEN = SITE.get("web_analytics_token", "").strip()
+WEB_ANALYTICS = (
+    '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
+    f'data-cf-beacon=\'{{"token": "{e(WEB_ANALYTICS_TOKEN)}"}}\'></script>\n'
+    if WEB_ANALYTICS_TOKEN else "")
 
 
 def paragraphs(text, raw=False):
@@ -130,7 +140,7 @@ def layout(depth, title, body, active="", description=DESCRIPTION, og_image=None
 {body}
 </main>
 <script src="{root}js/main.js" defer></script>
-</body>
+{WEB_ANALYTICS}</body>
 </html>
 """
 
@@ -189,6 +199,20 @@ def wall_thumb(piece):
     return rel
 
 
+def preview(src):
+    """images/previews/<same path>.jpg: a small copy of a photo for the slider's row of previews,
+    so a page with many photos doesn't download every full-size one up front. Remade when the photo changes."""
+    rel = "images/previews/" + src[len("images/"):] if src.startswith("images/") else "images/previews/" + src
+    full, src_full = os.path.join(ROOT, rel), os.path.join(ROOT, src)
+    if not os.path.exists(full) or os.path.getmtime(full) < os.path.getmtime(src_full):
+        from PIL import Image
+        im = Image.open(src_full).convert("RGB")
+        im.thumbnail((PREVIEW_H * 4, PREVIEW_H), Image.LANCZOS)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        im.save(full, "JPEG", quality=80, optimize=True, progressive=True)
+    return rel
+
+
 def piece_name(p):
     """The title, or what it is and when ("Sculpture, 2023") for the many pieces without one."""
     if p["title"]:
@@ -238,8 +262,9 @@ def slider(images, root, alt):
     if len(images) == 1:
         return f'<div class="gallery">{figs}</div>'
     thumbs = "".join(
-        f'<button type="button" data-i="{n}" aria-label="Photo {n + 1}"><img src="{root}{f}" alt="" loading="lazy"></button>'
-        for n, (f, w, h) in enumerate(images))
+        f'<button type="button" data-i="{n}" aria-label="Photo {n + 1}"><img src="{root}{t}" width="{tw}" height="{th}" alt="" '
+        f'loading="lazy" decoding="async"></button>'
+        for n, (t, (tw, th)) in enumerate((t, size_of(t)) for t in (preview(f) for f, w, h in images)))
     return (f'<div class="slider"><div class="gallery gallery-slider" tabindex="0" aria-label="Photos">{figs}</div>'
             f'<div class="slider-ui"><button type="button" class="sl-prev" aria-label="Previous photo">‹</button>'
             f'<span class="sl-count">1 / {len(images)}</span>'
